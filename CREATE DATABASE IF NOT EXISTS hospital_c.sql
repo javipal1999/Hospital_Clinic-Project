@@ -1,0 +1,97 @@
+CREATE DATABASE IF NOT EXISTS hospital_clinic_db;
+USE hospital_clinic_db;
+
+-- PATIENT TABLE
+CREATE TABLE PATIENT (
+    PatientID INT AUTO_INCREMENT PRIMARY KEY,
+    FirstName VARCHAR(50) NOT NULL,
+    LastName VARCHAR(50) NOT NULL, 
+    DateOfBirth DATE NOT NULL,
+    Phone VARCHAR(20),
+    Email VARCHAR(120) UNIQUE,
+    Address VARCHAR(255),
+    CreatedAT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+-- DEPARTMENT TABLE
+CREATE TABLE DEPARTMENT (
+    DepartmentID INT AUTO_INCREMENT PRIMARY KEY,
+    DepertmentName VARCHAR(80) NOT NULL UNIQUE,
+    Location VARCHAR(100),
+    Phone VARCHAR(20)
+);
+
+ -- STAFF TABLE
+ CREATE TABLE STAFF (
+    StaffID INT AUTO_INCREMENT PRIMARY KEY,
+    DepartmentID INT NOT NULL,
+    FirstName VARCHAR(50) NOT NULL,
+    LastName VARCHAR(50) NOT NULL,
+    StaffRole ENUM('Doctor', 'Nurse','Receptionist', 'Administrator') NOT NULL,
+    Email VARCHAR(120) NOT NULL UNIQUE,
+    Phone VARCHAR(20),
+    IsActive BOOLEAN NOT NULL DEFAULT TRUE,
+    FOREIGN KEY (DepartmentID) REFERENCES DEPARTMENT(DepartmentID)
+   );
+-- APPOINTMENT TABLE
+CREATE TABLE APPOINTMENT (
+    AppointmentID INT AUTO_INCREMENT PRIMARY KEY,
+    PatientID INT NOT NULL,
+    StaffID INT NOT NULL,
+    AppointmentDate DATE NOT NULL,
+    StartTime TIME NOT NULL,
+    EndTime TIME NOT NULL,
+    Reason VARCHAR(255) NOT NULL,
+    Status ENUM('Scheduled', 'Confirmed', 'Completed', 'Cancelled', 'No_show')
+        NOT NULL DEFAULT 'Scheduled',
+    FOREIGN KEY (PatientID) REFERENCES PATIENT(PatientID),
+    FOREIGN KEY (StaffID) REFERENCES STAFF(StaffID),
+    CHECK (EndTime > StartTime)
+  );
+-- VISIT TABLE
+CREATE TABLE VISIT(
+    VisitID INT AUTO_INCREMENT PRIMARY KEY,
+    PatientID INT NOT NULL,
+    AppointmentID INT UNIQUE, 
+    VisitDate DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    VisitNotes TEXT,
+    FOREIGN KEY (PatientID) REFERENCES PATIENT(PatientID),
+    FOREIGN KEY (AppointmentID) REFERENCES APPOINTMENT (AppointmentID)
+);
+-- DIAGNOSIS TABLE
+CREATE TABLE DIAGNOSIS(
+    DiagnosisID INT AUTO_INCREMENT PRIMARY KEY,
+    VisitID INT NOT NULL,
+    DiagnosisCode VARCHAR(20),
+    Description VARCHAR(255) NOT NULL,
+    DiagnosedAT DATE NOT NULL,
+    FOREIGN KEY (VisitID) REFERENCES VISIT(VisitID)
+        ON DELETE CASCADE
+);
+-- PRESCRIPTION TABLE
+CREATE TABLE PRESCRIPTION(
+    PrescriptionID INT AUTO_INCREMENT PRIMARY KEY,
+    VisitID INT NOT NULL,
+    MedicationName VARCHAR(120) NOT NULL,
+    Dosage VARCHAR(80) NOT NULL,
+    Frequency VARCHAR(100) NOT NULL,
+    StartDate DATE NOT NULL,
+    EndDate DATE,
+    FOREIGN KEY (VisitID) REFERENCES VISIT(VisitID)
+        ON DELETE CASCADE,
+    CHECK (EndDate IS NULL OR EndDate >= StartDate)
+);
+-- BILL TABLE
+CREATE TABLE BILL(
+    BillID INT AUTO_INCREMENT PRIMARY KEY, 
+    VisitID INT NOT NULL UNIQUE,
+    IssueDate DATE NOT NULL,
+    DueDate DATE NOT NULL,
+    Amount DECIMAL(10,2) NOT NULL,
+    PaymentStatus ENUM('Unpaid', 'Partially_paid', 'Paid', 'Void')
+        NOT NULL DEFAULT 'Unpaid',
+       foreign key (VisitID) REFERENCES VISIT(VisitID),
+       CHECK (Amount >= 0),
+       CHECK (DueDate >= IssueDate)
+);
+
+ 
